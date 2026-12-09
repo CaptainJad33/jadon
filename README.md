@@ -1,48 +1,56 @@
-# Jadon – intégration Home Assistant
+# Jadon — intégration Home Assistant
 
-Intégration personnalisée Home Assistant qui récupère les statistiques de Jadon via une petite API PHP en lecture seule. Elle n'ouvre pas MySQL à Home Assistant.
+Intégration personnalisée pour lire les statistiques du site jadon.fr directement dans sa base MariaDB Infomaniak.
 
-## Entités créées
+**Aucune API PHP, aucun fichier à installer sur le site Jadon et aucune écriture dans la base.** L'intégration exécute uniquement des requêtes SELECT.
 
-- `sensor.jadon_joueurs_en_ligne` : nombre de joueurs actifs et liste des pseudos en attributs.
-- `sensor.jadon_joueurs_inscrits` : nombre de comptes.
-- `sensor.jadon_jeux_disponibles` : nombre de jeux visibles, avec la liste en attributs.
-- `sensor.jadon_scores_enregistres` : nombre total de scores, avec les 10 derniers en attributs.
-- `sensor.jadon_dernier_score` : valeur du dernier score, avec joueur, jeu et date en attributs.
+## Données remontées
 
-Actualisation automatique toutes les 30 secondes. La présence suit la règle actuelle de Jadon : activité au cours des 5 dernières minutes.
+| Entité Home Assistant | Contenu |
+|---|---|
+| sensor.jadon_joueurs_en_ligne | Nombre de joueurs actifs ; la liste des pseudos est dans les attributs |
+| sensor.jadon_joueurs_inscrits | Nombre de comptes enregistrés |
+| sensor.jadon_jeux_disponibles | Nombre de jeux visibles ; la liste des jeux est dans les attributs |
+| sensor.jadon_parties_jouees | Total des parties comptabilisées dans user_stats |
+| sensor.jadon_scores_enregistres | Nombre de scores enregistrés ; les 10 derniers sont dans les attributs |
+| sensor.jadon_succes_debloques | Nombre de succès débloqués |
+| sensor.jadon_dernier_score | Valeur du dernier score, avec le joueur, le jeu et la date dans les attributs |
 
-## 1. Installer l'API sur jadon.fr
+Les données sont actualisées toutes les **30 secondes**. La présence reprend la règle du site : un compte est considéré en ligne lorsque user_presence.last_seen_at date de moins de **5 minutes**.
 
-1. Copier `server/api/homeassistant.php` sur le serveur Jadon dans le dossier `/api/`.
-2. Configurer une variable d'environnement PHP `JADON_HA_API_TOKEN` avec un jeton aléatoire long (au moins 32 octets aléatoires). Ne jamais mettre ce jeton dans GitHub.
-3. Vérifier que `https://jadon.fr/api/homeassistant.php` répond `401` sans authentification. C'est normal.
-4. Le serveur doit transmettre l'en-tête HTTP `Authorization` à PHP. Si l'hébergement le retire, configurer son transfert dans le serveur web avant utilisation.
+## Installation manuelle
 
-Exemple de génération locale : `python3 -c 'import secrets; print(secrets.token_urlsafe(48))'`.
+Le dépôt étant privé, la méthode la plus simple est de télécharger le ZIP du projet, puis de copier le dossier custom_components/jadon dans la configuration Home Assistant.
 
-L'API n'accepte que GET, exige un Bearer token, ne permet aucune écriture et ne renvoie ni e-mail, ni mot de passe, ni donnée de profil sensible.
+1. Dans Home Assistant, ouvre le dossier /config/custom_components/ (crée custom_components s'il n'existe pas).
+2. Copie le dossier jadon à cet emplacement. Le chemin final doit être /config/custom_components/jadon/manifest.json.
+3. Redémarre Home Assistant.
+4. Va dans **Paramètres → Appareils et services → Ajouter une intégration**.
+5. Recherche **Jadon**.
+6. Renseigne les paramètres de la base :
+   - Serveur : 13771.myd.infomaniak.com
+   - Port : 3306
+   - Base : 13771_jad
+   - Utilisateur et mot de passe : ceux de l'utilisateur MariaDB Jadon
+   - TLS/SSL : laisse désactivé au premier essai ; active-le seulement si le serveur le prend en charge avec un certificat reconnu.
 
-## 2. Installer l'intégration dans Home Assistant
+Le serveur et le nom de base sont ceux indiqués par le dump SQL fourni. L'utilisateur et son mot de passe ne figurent pas dans les fichiers fournis : ils doivent être saisis dans Home Assistant.
 
-Copier `custom_components/jadon` dans le dossier de configuration de Home Assistant :
+## Condition indispensable : accès MySQL depuis Home Assistant
 
-```text
-/config/custom_components/jadon/
-```
+Le fait que le site PHP puisse lire sa base ne signifie pas automatiquement que Home Assistant peut s'y connecter depuis l'extérieur. Le serveur MariaDB doit accepter les connexions provenant de l'adresse IP publique de la connexion Internet où se trouve Home Assistant. Certains hébergements mutualisés Infomaniak limitent les connexions aux environnements Infomaniak ; dans ce cas, le code de l'intégration ne peut pas contourner cette restriction.
 
-Redémarrer Home Assistant, puis aller dans **Paramètres → Appareils et services → Ajouter une intégration** et rechercher **Jadon**.
+L'intégration ne crée pas de règle réseau chez Infomaniak et ne modifie aucun paramètre du compte d'hébergement. Si Home Assistant affiche « Connexion impossible », vérifie d'abord auprès d'Infomaniak que la base 13771_jad accepte les connexions TCP entrantes depuis l'extérieur sur le port 3306.
 
-Saisir :
-- URL : `https://jadon.fr/api/homeassistant.php`
-- Jeton : la valeur `JADON_HA_API_TOKEN` configurée sur le serveur.
+Pour limiter les droits, l'utilisateur MariaDB saisi dans Home Assistant devrait disposer uniquement de SELECT sur les tables utilisées : users, games, game_scores, game_best_scores, user_presence, user_stats, user_achievements et achievements.
 
 ## Dépannage
 
-- `401` : le jeton ne correspond pas ou l'en-tête Authorization n'arrive pas jusqu'à PHP.
-- `500` : consulter le journal PHP de l'hébergement ; l'API masque volontairement les détails SQL côté public.
-- Indisponibilité réseau : l'intégration conserve la dernière valeur connue et réessaie au cycle suivant.
+- **Connexion impossible** : serveur inaccessible, port 3306 filtré, accès externe non autorisé ou identifiants incorrects.
+- **Droits insuffisants** : accorde seulement les droits SELECT sur les tables listées ci-dessus.
+- **Table manquante** : vérifie que la version de la base correspond bien au site fourni dans les fichiers.
+- **Aucun joueur en ligne** : le site ne considère que les présences des cinq dernières minutes.
 
-## Sécurité
+## Vie privée
 
-Ne jamais ajouter au dépôt : `config.php`, `sftp-config.json`, sauvegardes de base de données, mots de passe, clés VAPID ou jeton API réel.
+Les fichiers du site et le dump SQL ne doivent pas être copiés dans ce dépôt. Ils contiennent des informations privées. Ne publie jamais de mot de passe de base de données dans GitHub.
