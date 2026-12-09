@@ -1,0 +1,21 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connecter Jadon",
+        "description": "Saisissez l'adresse de l'API Jadon et le jeton secret configuré sur jadon.fr.",
+        "data": {
+          "url": "URL de l'API Jadon",
+          "token": "Jeton API"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Jeton API invalide.",
+      "cannot_connect": "Impossible de contacter l'API Jadon. Vérifiez l'URL et le serveur."
+    },
+    "abort": {
+      "already_configured": "Cette instance Jadon est déjà configurée."
+    }
+  }
+}
