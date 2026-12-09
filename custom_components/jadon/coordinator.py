@@ -8,6 +8,7 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_URL
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import CONF_TOKEN, DOMAIN, SCAN_INTERVAL
@@ -35,20 +36,28 @@ class JadonApiClient:
         """Fetch and validate the Jadon API response."""
         timeout = aiohttp.ClientTimeout(total=15)
         headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json"}
+        session = async_get_clientsession(self.hass)
         try:
-            async with aiohttp.ClientSession(timeout=timeout, headers=headers) as session:
-                async with session.get(self.url) as response:
-                    if response.status in (401, 403):
-                        raise InvalidAuth
-                    if response.status != 200:
-                        raise CannotConnect(f"Jadon API returned HTTP {response.status}")
-                    payload = await response.json(content_type=None)
+            async with session.get(self.url, headers=headers, timeout=timeout) as response:
+                if response.status in (401, 403):
+                    raise InvalidAuth
+                if response.status != 200:
+                    raise CannotConnect(f"Jadon API returned HTTP {response.status}")
+                payload = await response.json(content_type=None)
         except InvalidAuth:
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
             raise CannotConnect from err
 
-        required = ("online_count", "online_users", "players_count", "games_count", "scores_count", "latest_scores", "games")
+        required = (
+            "online_count",
+            "online_users",
+            "players_count",
+            "games_count",
+            "scores_count",
+            "latest_scores",
+            "games",
+        )
         if not isinstance(payload, dict) or payload.get("ok") is not True:
             raise CannotConnect("Invalid Jadon API response")
         if any(key not in payload for key in required):
