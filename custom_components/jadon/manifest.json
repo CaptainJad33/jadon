@@ -5,6 +5,6 @@
   "config_flow": true,
   "documentation": "https://github.com/CaptainJad33/jadon",
   "iot_class": "cloud_polling",
-  "requirements": ["PyMySQL>=1.1.1,<2.0"],
+  "requirements": ["PyMySQL>=1.2.4,<2.0"],
   "version": "1.0.0"
 }
