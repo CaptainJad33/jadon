@@ -1,42 +1,103 @@
-"""Sensors for Jadon."""
+"""Sensors for Jadon statistics."""
+
 from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
+from .coordinator import JadonCoordinator
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities) -> None:
-    """Create Jadon statistic sensors."""
-    coordinator = hass.data[DOMAIN][entry.entry_id]
+@dataclass(frozen=True, kw_only=True)
+class JadonSensorDescription:
+    """Describe a Jadon statistic sensor."""
+
+    key: str
+    name: str
+    icon: str
+    state_class: SensorStateClass | None = SensorStateClass.MEASUREMENT
+
+
+SENSORS: tuple[JadonSensorDescription, ...] = (
+    JadonSensorDescription(
+        key="online_count",
+        name="Joueurs en ligne",
+        icon="mdi:account-group",
+    ),
+    JadonSensorDescription(
+        key="registered_players",
+        name="Joueurs inscrits",
+        icon="mdi:account-multiple",
+    ),
+    JadonSensorDescription(
+        key="games_count",
+        name="Jeux disponibles",
+        icon="mdi:gamepad-variant",
+    ),
+    JadonSensorDescription(
+        key="total_games_played",
+        name="Parties jouées",
+        icon="mdi:controller-classic",
+    ),
+    JadonSensorDescription(
+        key="saved_scores",
+        name="Scores enregistrés",
+        icon="mdi:counter",
+    ),
+    JadonSensorDescription(
+        key="unlocked_achievements",
+        name="Succès débloqués",
+        icon="mdi:medal",
+    ),
+    JadonSensorDescription(
+        key="latest_score",
+        name="Dernier score",
+        icon="mdi:trophy",
+        state_class=None,
+    ),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    async_add_entities: AddEntitiesCallback,
+) -> None:
+    """Set up the Jadon sensors."""
+    coordinator: JadonCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
-        [
-            JadonSensor(coordinator, entry, "online_count", "Joueurs en ligne", "mdi:account-group", "online_count"),
-            JadonSensor(coordinator, entry, "players_count", "Joueurs inscrits", "mdi:account-multiple", "players_count"),
-            JadonSensor(coordinator, entry, "games_count", "Jeux disponibles", "mdi:gamepad-variant", "games_count"),
-            JadonSensor(coordinator, entry, "scores_count", "Scores enregistrés", "mdi:counter", "scores_count"),
-            JadonSensor(coordinator, entry, "latest_score", "Dernier score", "mdi:trophy", "latest_score"),
-        ]
+        JadonSensor(coordinator, entry, description)
+        for description in SENSORS
     )
 
 
-class JadonSensor(CoordinatorEntity, SensorEntity):
-    """Representation of one Jadon statistic."""
+class JadonSensor(CoordinatorEntity[JadonCoordinator], SensorEntity):
+    """Represent one statistic from the Jadon website."""
 
+    entity_description: JadonSensorDescription
     _attr_has_entity_name = True
-    _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator, entry: ConfigEntry, key: str, name: str, icon: str, data_key: str) -> None:
+    def __init__(
+        self,
+        coordinator: JadonCoordinator,
+        entry: ConfigEntry,
+        description: JadonSensorDescription,
+    ) -> None:
         super().__init__(coordinator)
-        self._key = key
-        self._data_key = data_key
-        self._attr_name = name
-        self._attr_icon = icon
-        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self.entity_description = description
+        self._attr_name = description.name
+        self._attr_icon = description.icon
+        self._attr_state_class = description.state_class
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        self._key = description.key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name="Jadon",
@@ -45,23 +106,38 @@ class JadonSensor(CoordinatorEntity, SensorEntity):
         )
 
     @property
-    def native_value(self):
-        data = self.coordinator.data or {}
+    def native_value(self) -> int | None:
+        """Return the sensor value."""
+        data: dict[str, Any] = self.coordinator.data or {}
         if self._key == "latest_score":
-            latest = data.get("latest_scores", [])
-            return int(latest[0].get("score", 0)) if latest else 0
-        return int(data.get(self._data_key, 0))
+            scores = data.get("recent_scores", [])
+            return int(scores[0]["score"]) if scores else None
+        value = data.get(self._key)
+        return int(value) if value is not None else None
 
     @property
-    def extra_state_attributes(self):
-        data = self.coordinator.data or {}
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Expose useful lists and context without creating dozens of entities."""
+        data: dict[str, Any] = self.coordinator.data or {}
         if self._key == "online_count":
-            return {"joueurs": data.get("online_users", []), "fenetre_presence_minutes": data.get("presence_window_minutes", 5)}
-        if self._key == "latest_score":
-            latest = data.get("latest_scores", [])
-            return {"joueur": latest[0].get("player") if latest else None, "jeu": latest[0].get("game") if latest else None, "date": latest[0].get("created_at") if latest else None}
-        if self._key == "scores_count":
-            return {"derniers_scores": data.get("latest_scores", [])}
+            return {
+                "joueurs": data.get("online_players", []),
+                "fenetre_presence_minutes": data.get("presence_window_minutes", 5),
+            }
         if self._key == "games_count":
             return {"jeux": data.get("games", [])}
+        if self._key == "saved_scores":
+            return {
+                "derniers_scores": data.get("recent_scores", []),
+                "meilleurs_scores_par_jeu": data.get("best_scores", []),
+            }
+        if self._key == "latest_score":
+            scores = data.get("recent_scores", [])
+            latest = scores[0] if scores else {}
+            return {
+                "joueur": latest.get("player"),
+                "jeu": latest.get("game"),
+                "date": latest.get("created_at"),
+                "10_derniers_scores": scores,
+            }
         return None
