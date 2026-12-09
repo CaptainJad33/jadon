@@ -32,7 +32,7 @@ Le dépôt étant privé, la méthode la plus simple est de télécharger le ZIP
    - Port : 3306
    - Base : 13771_jad
    - Utilisateur et mot de passe : ceux de l'utilisateur MariaDB Jadon
-   - TLS/SSL obligatoire : laisse décoché au premier essai ; coche-le pour exiger TLS et vérifier le certificat et le nom du serveur.
+   - Exiger TLS/SSL : laisse décoché au premier essai ; coche cette option pour imposer TLS et vérifier le certificat et le nom du serveur. Sans cette option, PyMySQL utilise TLS si le serveur le propose.
 
 Le serveur et le nom de base sont ceux indiqués par le dump SQL fourni. L'utilisateur et son mot de passe ne figurent pas dans les fichiers fournis : ils doivent être saisis dans Home Assistant.
 
