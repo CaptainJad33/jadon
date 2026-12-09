@@ -34,7 +34,8 @@ def _test_connection(data: dict[str, Any]) -> None:
         "autocommit": True,
     }
     if data.get(CONF_SSL, False):
-        connection_options["ssl"] = {"check_hostname": True, "verify_cert": True}
+        connection_options["ssl_verify_cert"] = True
+        connection_options["ssl_verify_identity"] = True
 
     connection = pymysql.connect(**connection_options)
     try:
