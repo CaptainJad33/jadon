@@ -32,7 +32,7 @@ Le dépôt étant privé, la méthode la plus simple est de télécharger le ZIP
    - Port : 3306
    - Base : 13771_jad
    - Utilisateur et mot de passe : ceux de l'utilisateur MariaDB Jadon
-   - TLS/SSL : laisse désactivé au premier essai ; active-le seulement si le serveur le prend en charge avec un certificat reconnu.
+   - TLS/SSL obligatoire : laisse décoché au premier essai ; coche-le pour exiger TLS et vérifier le certificat et le nom du serveur.
 
 Le serveur et le nom de base sont ceux indiqués par le dump SQL fourni. L'utilisateur et son mot de passe ne figurent pas dans les fichiers fournis : ils doivent être saisis dans Home Assistant.
 
