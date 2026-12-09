@@ -55,7 +55,8 @@ class JadonCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "cursorclass": pymysql.cursors.DictCursor,
         }
         if data.get(CONF_SSL, False):
-            options["ssl"] = {"check_hostname": True, "verify_cert": True}
+            options["ssl_verify_cert"] = True
+            options["ssl_verify_identity"] = True
         return pymysql.connect(**options)
 
     @staticmethod
