@@ -2,20 +2,26 @@
   "config": {
     "step": {
       "user": {
-        "title": "Connecter Jadon",
-        "description": "Saisissez l'adresse de l'API Jadon et le jeton secret configuré sur jadon.fr.",
+        "title": "Connexion à la base Jadon",
+        "description": "Connexion directe en lecture seule à la base MariaDB de Jadon. Aucune API PHP n'est utilisée.",
         "data": {
-          "url": "URL de l'API Jadon",
-          "token": "Jeton API"
+          "host": "Serveur MySQL / MariaDB",
+          "port": "Port",
+          "database": "Nom de la base de données",
+          "username": "Utilisateur de la base",
+          "password": "Mot de passe de la base",
+          "ssl": "Utiliser TLS/SSL"
         }
       }
     },
     "error": {
-      "invalid_auth": "Jeton API invalide.",
-      "cannot_connect": "Impossible de contacter l'API Jadon. Vérifiez l'URL et le serveur."
+      "cannot_connect": "Connexion impossible. Vérifie le serveur, le port et l'autorisation des connexions distantes.",
+      "invalid_auth": "Nom d'utilisateur ou mot de passe MySQL incorrect.",
+      "invalid_database": "Base de données introuvable.",
+      "insufficient_privileges": "L'utilisateur MySQL n'a pas les droits de lecture nécessaires."
     },
     "abort": {
-      "already_configured": "Cette instance Jadon est déjà configurée."
+      "already_configured": "Cette base Jadon est déjà configurée."
     }
   }
 }
