@@ -10,7 +10,7 @@
           "database": "Nom de la base de données",
           "username": "Utilisateur de la base",
           "password": "Mot de passe de la base",
-          "ssl": "Utiliser TLS/SSL"
+          "ssl": "Exiger TLS/SSL avec vérification du certificat"
         }
       }
     },
