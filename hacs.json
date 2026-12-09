@@ -1,5 +1,6 @@
 {
   "name": "Jadon",
-  "render_readme": true,
+  "content_in_root": false,
+  "domains": ["jadon"],
   "homeassistant": "2024.6.0"
 }
