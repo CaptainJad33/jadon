@@ -1,7 +1,13 @@
+"""Constants for the Jadon integration."""
+
 from datetime import timedelta
 
 DOMAIN = "jadon"
-CONF_URL = "url"
-CONF_TOKEN = "token"
-DEFAULT_SCAN_INTERVAL = 30
-SCAN_INTERVAL = timedelta(seconds=DEFAULT_SCAN_INTERVAL)
+DEFAULT_HOST = "13771.myd.infomaniak.com"
+DEFAULT_PORT = 3306
+DEFAULT_DATABASE = "13771_jad"
+DEFAULT_SCAN_INTERVAL = timedelta(seconds=30)
+PRESENCE_WINDOW_MINUTES = 5
+
+CONF_DATABASE = "database"
+CONF_SSL = "ssl"
