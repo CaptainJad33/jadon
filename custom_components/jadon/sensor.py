@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Any
 
-from homeassistant.components.sensor import SensorEntity, SensorStateClass
+from homeassistant.components.sensor import (
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import DeviceInfo
@@ -16,48 +19,44 @@ from .const import DOMAIN
 from .coordinator import JadonCoordinator
 
 
-@dataclass(frozen=True, kw_only=True)
-class JadonSensorDescription:
-    """Describe a Jadon statistic sensor."""
-
-    key: str
-    name: str
-    icon: str
-    state_class: SensorStateClass | None = SensorStateClass.MEASUREMENT
-
-
-SENSORS: tuple[JadonSensorDescription, ...] = (
-    JadonSensorDescription(
+SENSORS: tuple[SensorEntityDescription, ...] = (
+    SensorEntityDescription(
         key="online_count",
         name="Joueurs en ligne",
         icon="mdi:account-group",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="registered_players",
         name="Joueurs inscrits",
         icon="mdi:account-multiple",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="games_count",
         name="Jeux disponibles",
         icon="mdi:gamepad-variant",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="total_games_played",
         name="Parties jouées",
         icon="mdi:controller-classic",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="saved_scores",
         name="Scores enregistrés",
         icon="mdi:counter",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="unlocked_achievements",
         name="Succès débloqués",
         icon="mdi:medal",
+        state_class=SensorStateClass.MEASUREMENT,
     ),
-    JadonSensorDescription(
+    SensorEntityDescription(
         key="latest_score",
         name="Dernier score",
         icon="mdi:trophy",
@@ -82,14 +81,14 @@ async def async_setup_entry(
 class JadonSensor(CoordinatorEntity[JadonCoordinator], SensorEntity):
     """Represent one statistic from the Jadon website."""
 
-    entity_description: JadonSensorDescription
+    entity_description: SensorEntityDescription
     _attr_has_entity_name = True
 
     def __init__(
         self,
         coordinator: JadonCoordinator,
         entry: ConfigEntry,
-        description: JadonSensorDescription,
+        description: SensorEntityDescription,
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
@@ -117,7 +116,7 @@ class JadonSensor(CoordinatorEntity[JadonCoordinator], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Expose useful lists and context without creating dozens of entities."""
+        """Expose lists and context without creating dozens of entities."""
         data: dict[str, Any] = self.coordinator.data or {}
         if self._key == "online_count":
             return {
